@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فروشگاه فیروزه</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg:#f3f5f7; --ink:#1a1d23; --muted:#5d6672; --line:#dde2e8;
+    --teal:#0e7c86; --teal-dark:#0a5a62; --anar:#b3202f; --white:#fff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Vazirmatn',Tahoma,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8}
+  a{color:inherit}
+  button{font-family:inherit;cursor:pointer}
+  :focus-visible{outline:3px solid var(--anar);outline-offset:2px}
+
+  header{background:var(--white);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .bar{max-width:1100px;margin:auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+  .logo{font-weight:800;font-size:1.4rem;color:var(--teal);margin-inline-end:auto}
+  .btn{border:0;border-radius:8px;padding:8px 16px;font-weight:600;font-size:.95rem;background:var(--teal);color:#fff;transition:background .2s}
+  .btn:hover{background:var(--teal-dark)}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .btn.ghost:hover{background:var(--bg)}
+  .btn.ghost.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .btn.danger{background:var(--anar)}
+  .badge{display:inline-block;min-width:22px;padding:0 6px;border-radius:11px;background:var(--anar);color:#fff;font-size:.8rem;text-align:center}
+  .bump{animation:bump .35s}
+  @keyframes bump{40%{transform:scale(1.5)}}
+
+  /* نوار خبر: تنها حرکت خودکار صفحه */
+  .ticker{background:var(--teal);color:#fff;overflow:hidden;white-space:nowrap}
+  .ticker-track{display:flex;width:max-content;animation:scroll 60s linear infinite}
+  .ticker:hover .ticker-track{animation-play-state:paused}
+  .ticker span{padding:6px 28px;font-size:.9rem}
+  .ticker span::after{content:"•";margin-inline-start:28px;opacity:.6}
+  @keyframes scroll{to{transform:translateX(50%)}}
+  @media (prefers-reduced-motion:reduce){.ticker-track{animation:none}.bump,.modal,.toast{animation:none}}
+
+  main{max-width:1100px;margin:auto;padding:24px 16px 60px}
+  .hero{padding:36px 0 12px}
+  .hero h1{font-size:clamp(1.8rem,5vw,3rem);font-weight:800;line-height:1.4}
+  .hero p{color:var(--muted);max-width:55ch}
+  h2{font-size:1.3rem;margin:32px 0 14px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s}
+  .card:hover{transform:translateY(-4px);box-shadow:0 8px 20px rgba(0,0,0,.08)}
+  .card img{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--line)}
+  .card .body{padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .card h3{font-size:1.05rem}
+  .card p{color:var(--muted);font-size:.88rem;flex:1}
+  .price{color:var(--anar);font-weight:800}
+  .shop-card .body{padding:16px}
+  .shop-card small{color:var(--muted)}
+
+  .news{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  .news article{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .news small{color:var(--muted);display:block;margin-bottom:4px}
+  .news p{color:var(--muted);font-size:.92rem;white-space:pre-line}
+
+  .msg{color:var(--muted);padding:12px 0}
+  .back{margin-bottom:10px}
+
+  /* پنجره‌ها */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto;z-index:50}
+  .overlay.open{display:flex}
+  .modal{background:var(--white);border-radius:12px;width:100%;max-width:680px;padding:20px;animation:pop .22s}
+  @keyframes pop{from{transform:translateY(12px);opacity:0}}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+  input,textarea,select{width:100%;font-family:inherit;font-size:1rem;padding:9px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:10px;background:#fff}
+  .row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+  .row:last-child{border:0}
+  .row small{color:var(--muted);display:block}
+  .total{font-weight:800;margin:12px 0}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:8px;z-index:99;animation:pop .22s}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="logo">فروشگاه فیروزه</div>
+    <button class="btn ghost" id="adminBtn">مدیریت</button>
+    <button class="btn" id="cartBtn">سبد خرید <span class="badge" id="cartCount">0</span></button>
+  </div>
+  <div class="ticker" id="ticker" hidden><div class="ticker-track" id="tickerTrack"></div></div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>فروشگاه‌ها و خبرهای ما</h1>
+    <p>یک فروشگاه را انتخاب کنید، محصولاتش را ببینید و سفارش بدهید.</p>
+  </section>
+
+  <section id="newsSection" hidden>
+    <h2>اخبار</h2>
+    <div class="news" id="news"></div>
+  </section>
+
+  <section id="shopsSection">
+    <h2>فروشگاه‌ها</h2>
+    <div class="grid" id="shops"><p class="msg">در حال بارگذاری...</p></div>
+  </section>
+
+  <section id="productsSection" hidden>
+    <button class="btn ghost back" id="backBtn">بازگشت به فروشگاه‌ها</button>
+    <h2 id="shopTitle" style="margin-top:8px"></h2>
+    <div class="grid" id="products"></div>
+  </section>
+</main>
+
+<!-- سبد خرید -->
+<div class="overlay" id="cartOverlay">
+  <div class="modal">
+    <div class="modal-head"><h2 style="margin:0">سبد خرید</h2><button class="btn ghost" data-close>بستن</button></div>
+    <div id="cartItems"></div>
+    <div class="total" id="cartTotal"></div>
+    <div id="checkout">
+      <input id="custName" placeholder="نام و نام خانوادگی">
+      <input id="custPhone" placeholder="شماره تماس" inputmode="tel">
+      <button class="btn" id="orderBtn">ثبت سفارش</button>
+    </div>
+  </div>
+</div>
+
+<!-- پنل مدیریت -->
+<div class="overlay" id="adminOverlay">
+  <div class="modal">
+    <div class="modal-head"><h2 style="margin:0">پنل مدیریت</h2><button class="btn ghost" data-close>بستن</button></div>
+    <div class="tabs" id="adminTabs"></div>
+    <div id="adminBody"></div>
+  </div>
+</div>
+
+<script>
+/* ===== تنظیمات: این دو مقدار را از Supabase بردارید ===== */
+const SUPABASE_URL = "https://ucsnszitvgiapmhftszq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Zz7_w_9guZul-GUQHaR4WQ_MOxYZ9-M";
+const ADMIN_PASSWORD = "1111";   // رمز پنل مدیریت (عمداً ساده، داخل همین فایل چک می‌شود)
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const money = n => Number(n).toLocaleString('fa-IR') + ' تومان';
+const toEn = s => String(s).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const dateFa = d => new Date(d).toLocaleDateString('fa-IR');
+
+function el(tag, props = {}, ...kids){
+  const e = document.createElement(tag);
+  Object.assign(e, props);
+  kids.flat().forEach(k => e.append(k));
+  return e;
+}
+function toast(text){
+  const t = el('div', {className:'toast', textContent:text});
+  document.body.append(t);
+  setTimeout(() => t.remove(), 2200);
+}
+
+/* ===== داده‌ها ===== */
+let shops = [], products = [], newsList = [], currentShop = null;
+
+async function loadAll(){
+  const [s, p, n] = await Promise.all([
+    db.from('shops').select('*').order('id', {ascending:false}),
+    db.from('products').select('*').order('id', {ascending:false}),
+    db.from('news').select('*').order('id', {ascending:false})
+  ]);
+  const err = s.error || p.error || n.error;
+  if (err){
+    $('shops').replaceChildren(el('p', {className:'msg', textContent:'خطا در اتصال به دیتابیس: ' + err.message}));
+    return;
+  }
+  shops = s.data; products = p.data; newsList = n.data;
+  renderAll();
+}
+function renderAll(){ renderNews(); renderShops(); renderProducts(); }
+
+/* ===== اخبار ===== */
+function renderNews(){
+  $('newsSection').hidden = !newsList.length;
+  const box = $('news'); box.replaceChildren();
+  newsList.forEach(n => box.append(el('article', {},
+    el('small', {textContent:dateFa(n.created_at)}),
+    el('strong', {textContent:n.title}),
+    el('p', {textContent:n.body || ''})
+  )));
+  // نوار متحرک بالای صفحه
+  const track = $('tickerTrack'); track.replaceChildren();
+  $('ticker').hidden = !newsList.length;
+  for (let i = 0; i < 6; i++) newsList.slice(0, 8).forEach(n => track.append(el('span', {textContent:n.title})));
+}
+
+/* ===== فروشگاه‌ها و محصولات ===== */
+function renderShops(){
+  const box = $('shops'); box.replaceChildren();
+  if (!shops.length){ box.append(el('p', {className:'msg', textContent:'هنوز فروشگاهی ساخته نشده. از پنل مدیریت بسازید.'})); return; }
+  shops.forEach(s => box.append(el('article', {className:'card shop-card'},
+    el('div', {className:'body'},
+      el('h3', {textContent:s.name}),
+      el('small', {textContent:s.manager_name ? 'مدیر: ' + s.manager_name : ''}),
+      el('p', {textContent:s.description || ''}),
+      el('button', {className:'btn', textContent:'مشاهده محصولات', onclick:() => { currentShop = s.id; renderProducts(); window.scrollTo({top:0,behavior:'smooth'}); }})
+    )
+  )));
+}
+function renderProducts(){
+  const shop = shops.find(s => s.id === currentShop);
+  $('shopsSection').hidden = !!shop;
+  $('productsSection').hidden = !shop;
+  if (!shop) return;
+  $('shopTitle').textContent = shop.name;
+  const box = $('products'); box.replaceChildren();
+  const list = products.filter(p => p.shop_id === shop.id);
+  if (!list.length){ box.append(el('p', {className:'msg', textContent:'این فروشگاه هنوز محصولی ندارد.'})); return; }
+  list.forEach(p => box.append(el('article', {className:'card'},
+    p.image_url ? el('img', {src:p.image_url, alt:p.name, loading:'lazy'}) : '',
+    el('div', {className:'body'},
+      el('h3', {textContent:p.name}),
+      el('p', {textContent:p.description || ''}),
+      el('div', {className:'price', textContent:money(p.price)}),
+      el('button', {className:'btn', textContent:'افزودن به سبد', onclick:() => addToCart(p)})
+    )
+  )));
+}
+$('backBtn').onclick = () => { currentShop = null; renderProducts(); };
+
+/* ===== سبد خرید ===== */
+let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+function saveCart(){ localStorage.setItem('cart', JSON.stringify(cart)); renderCart(); }
+function addToCart(p){
+  const found = cart.find(i => i.id === p.id);
+  if (found) found.qty++; else cart.push({id:p.id, name:p.name, price:p.price, qty:1});
+  saveCart();
+  const c = $('cartCount'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
+  toast('«' + p.name + '» به سبد اضافه شد');
+}
+function renderCart(){
+  $('cartCount').textContent = cart.reduce((s,i) => s + i.qty, 0).toLocaleString('fa-IR');
+  const box = $('cartItems'); box.replaceChildren();
+  if (!cart.length) box.append(el('p', {className:'msg', textContent:'سبد خرید خالی است.'}));
+  cart.forEach(i => box.append(el('div', {className:'row'},
+    el('span', {textContent:i.name + ' × ' + i.qty.toLocaleString('fa-IR')}),
+    el('span', {textContent:money(i.price * i.qty)}),
+    el('button', {className:'btn ghost', textContent:'حذف', onclick:() => { cart = cart.filter(x => x.id !== i.id); saveCart(); }})
+  )));
+  const total = cart.reduce((s,i) => s + i.price * i.qty, 0);
+  $('cartTotal').textContent = cart.length ? 'جمع کل: ' + money(total) : '';
+  $('checkout').style.display = cart.length ? 'block' : 'none';
+}
+$('orderBtn').onclick = async () => {
+  const name = $('custName').value.trim(), phone = $('custPhone').value.trim();
+  if (!name || !phone) return toast('نام و شماره تماس را وارد کنید');
+  const total = cart.reduce((s,i) => s + i.price * i.qty, 0);
+  const { error } = await db.from('orders').insert({customer_name:name, phone, items:cart, total});
+  if (error) return toast('خطا: ' + error.message);
+  cart = []; saveCart(); closeAll(); toast('سفارش شما ثبت شد');
+};
+
+/* ===== پنل مدیریت ===== */
+let adminTab = 'news';
+const TABS = {news:'اخبار', shops:'فروشگاه‌ها', products:'محصولات', orders:'سفارش‌ها'};
+
+$('adminBtn').onclick = () => {
+  const pass = prompt('رمز مدیریت را وارد کنید:');
+  if (pass === null) return;
+  if (toEn(pass).trim() !== ADMIN_PASSWORD) return toast('رمز اشتباه است');
+  $('adminOverlay').classList.add('open');
+  renderAdmin();
+};
+
+async function removeRow(table, id, msg){
+  if (!confirm(msg || 'حذف شود؟')) return;
+  const { error } = await db.from(table).delete().eq('id', id);
+  if (error) return toast('خطا: ' + error.message);
+  await loadAll(); renderAdmin();
+}
+function field(placeholder, tag = 'input', extra = {}){
+  return el(tag, Object.assign({placeholder}, extra));
+}
+function listRow(title, sub, onDelete){
+  return el('div', {className:'row'},
+    el('div', {}, el('strong', {textContent:title}), el('small', {textContent:sub || ''})),
+    el('button', {className:'btn danger', textContent:'حذف', onclick:onDelete})
+  );
+}
+
+async function renderAdmin(){
+  const tabs = $('adminTabs'); tabs.replaceChildren();
+  Object.entries(TABS).forEach(([key, label]) => tabs.append(
+    el('button', {className:'btn ghost' + (key === adminTab ? ' active' : ''), textContent:label, onclick:() => { adminTab = key; renderAdmin(); }})
+  ));
+  const body = $('adminBody'); body.replaceChildren();
+
+  if (adminTab === 'news'){
+    const title = field('عنوان خبر'), text = field('متن خبر', 'textarea', {rows:3});
+    body.append(title, text, el('button', {className:'btn', textContent:'انتشار خبر', onclick:async () => {
+      if (!title.value.trim()) return toast('عنوان خبر را بنویسید');
+      const { error } = await db.from('news').insert({title:title.value.trim(), body:text.value.trim() || null});
+      if (error) return toast('خطا: ' + error.message);
+      toast('خبر منتشر شد'); await loadAll(); renderAdmin();
+    }}));
+    body.append(el('h3', {textContent:'اخبار منتشرشده', style:'margin-top:20px'}));
+    if (!newsList.length) body.append(el('p', {className:'msg', textContent:'هنوز خبری نیست.'}));
+    newsList.forEach(n => body.append(listRow(n.title, dateFa(n.created_at), () => removeRow('news', n.id))));
+  }
+
+  if (adminTab === 'shops'){
+    const name = field('نام فروشگاه'), mgr = field('نام مدیر فروشگاه'), desc = field('توضیح کوتاه', 'textarea', {rows:2});
+    body.append(name, mgr, desc, el('button', {className:'btn', textContent:'ساخت فروشگاه', onclick:async () => {
+      if (!name.value.trim()) return toast('نام فروشگاه را بنویسید');
+      const { error } = await db.from('shops').insert({name:name.value.trim(), manager_name:mgr.value.trim() || null, description:desc.value.trim() || null});
+      if (error) return toast('خطا: ' + error.message);
+      toast('فروشگاه ساخته شد'); await loadAll(); renderAdmin();
+    }}));
+    body.append(el('h3', {textContent:'فروشگاه‌ها', style:'margin-top:20px'}));
+    if (!shops.length) body.append(el('p', {className:'msg', textContent:'هنوز فروشگاهی نیست.'}));
+    shops.forEach(s => body.append(listRow(s.name, s.manager_name ? 'مدیر: ' + s.manager_name : '',
+      () => removeRow('shops', s.id, 'با حذف فروشگاه، همه محصولاتش هم حذف می‌شود. ادامه می‌دهید؟'))));
+  }
+
+  if (adminTab === 'products'){
+    if (!shops.length){ body.append(el('p', {className:'msg', textContent:'اول از تب «فروشگاه‌ها» یک فروشگاه بسازید.'})); return; }
+    const sel = el('select', {}, shops.map(s => el('option', {value:s.id, textContent:s.name})));
+    const name = field('نام محصول'), price = field('قیمت (تومان)', 'input', {inputMode:'numeric'});
+    const img = field('آدرس عکس (https://...) - اختیاری'), desc = field('توضیح کوتاه', 'textarea', {rows:2});
+    body.append(sel, name, price, img, desc, el('button', {className:'btn', textContent:'افزودن محصول', onclick:async () => {
+      const p = Number(toEn(price.value));
+      if (!name.value.trim() || !p) return toast('نام و قیمت را درست وارد کنید');
+      const { error } = await db.from('products').insert({
+        shop_id:Number(sel.value), name:name.value.trim(), price:p,
+        image_url:img.value.trim() || null, description:desc.value.trim() || null
+      });
+      if (error) return toast('خطا: ' + error.message);
+      toast('محصول اضافه شد'); await loadAll(); renderAdmin();
+    }}));
+    body.append(el('h3', {textContent:'محصولات', style:'margin-top:20px'}));
+    if (!products.length) body.append(el('p', {className:'msg', textContent:'هنوز محصولی نیست.'}));
+    products.forEach(p => {
+      const shop = shops.find(s => s.id === p.shop_id);
+      body.append(listRow(p.name, (shop ? shop.name : '') + ' — ' + money(p.price), () => removeRow('products', p.id)));
+    });
+  }
+
+  if (adminTab === 'orders'){
+    body.append(el('p', {className:'msg', textContent:'در حال بارگذاری...'}));
+    const { data, error } = await db.from('orders').select('*').order('id', {ascending:false}).limit(50);
+    if (adminTab !== 'orders') return;
+    body.replaceChildren();
+    if (error){ body.append(el('p', {className:'msg', textContent:error.message})); return; }
+    if (!data.length) body.append(el('p', {className:'msg', textContent:'هنوز سفارشی ثبت نشده.'}));
+    data.forEach(o => body.append(listRow(
+      o.customer_name + ' — ' + o.phone,
+      money(o.total) + ' | ' + o.items.map(i => i.name + '×' + i.qty).join('، '),
+      () => removeRow('orders', o.id)
+    )));
+  }
+}
+
+/* ===== پنجره‌ها ===== */
+$('cartBtn').onclick = () => $('cartOverlay').classList.add('open');
+function closeAll(){ document.querySelectorAll('.overlay').forEach(o => o.classList.remove('open')); }
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeAll);
+document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) closeAll(); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
+
+renderCart(); loadAll();
+</script>
+</body>
+</html>
