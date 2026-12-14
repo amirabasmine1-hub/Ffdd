@@ -3,389 +3,374 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>چت‌روم فیروزه</title>
+<title>فروشگاه فیروزه</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  :root{--bg:#f3f5f7;--ink:#1a1d23;--muted:#5d6672;--line:#dde2e8;--teal:#0e7c86;--teal-dark:#0a5a62;--anar:#b3202f;--white:#fff}
+  :root{
+    --bg:#f3f5f7; --ink:#1a1d23; --muted:#5d6672; --line:#dde2e8;
+    --teal:#0e7c86; --teal-dark:#0a5a62; --anar:#b3202f; --white:#fff;
+  }
   *{box-sizing:border-box;margin:0;padding:0}
-  [hidden]{display:none!important}
-  body{font-family:'Vazirmatn',Tahoma,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7;height:100dvh;display:flex;flex-direction:column}
+  body{font-family:'Vazirmatn',Tahoma,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8}
+  a{color:inherit}
   button{font-family:inherit;cursor:pointer}
   :focus-visible{outline:3px solid var(--anar);outline-offset:2px}
-  .btn{border:0;border-radius:8px;padding:7px 14px;font-weight:600;font-size:.9rem;background:var(--teal);color:#fff;text-decoration:none;display:inline-block;transition:background .2s}
-  .btn:hover:not(:disabled){background:var(--teal-dark)}
-  .btn:disabled{opacity:.5;cursor:not-allowed}
+
+  header{background:var(--white);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .bar{max-width:1100px;margin:auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+  .logo{font-weight:800;font-size:1.4rem;color:var(--teal);margin-inline-end:auto}
+  .btn{border:0;border-radius:8px;padding:8px 16px;font-weight:600;font-size:.95rem;background:var(--teal);color:#fff;transition:background .2s}
+  .btn:hover{background:var(--teal-dark)}
   .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
   .btn.ghost:hover{background:var(--bg)}
+  .btn.ghost.active{background:var(--ink);color:#fff;border-color:var(--ink)}
   .btn.danger{background:var(--anar)}
-  .btn.sm{padding:3px 10px;font-size:.8rem}
-  input,select{width:100%;font-family:inherit;font-size:1rem;padding:9px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:10px;background:#fff}
-  input:disabled{background:var(--bg)}
+  .badge{display:inline-block;min-width:22px;padding:0 6px;border-radius:11px;background:var(--anar);color:#fff;font-size:.8rem;text-align:center}
+  .bump{animation:bump .35s}
+  @keyframes bump{40%{transform:scale(1.5)}}
 
-  .top{background:var(--white);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .top .logo{font-weight:800;color:var(--teal);margin-inline-end:auto}
-  .rooms{background:var(--white);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;gap:6px;overflow-x:auto;white-space:nowrap}
-  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 14px;font-size:.9rem}
-  .chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
-  .chip i{font-style:normal;font-size:.72rem;background:var(--anar);color:#fff;border-radius:6px;padding:0 5px;margin-inline-start:6px}
-  .tools{padding:6px 12px;display:flex;gap:6px;flex-wrap:wrap;background:#fff7f0;border-bottom:1px solid var(--line)}
-  .info{padding:4px 12px;font-size:.82rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
-  .pin{background:#e8f4f5;border-bottom:1px solid var(--line);padding:6px 12px;font-size:.9rem}
-  .banbar{background:var(--anar);color:#fff;padding:8px 12px;font-size:.9rem}
+  /* نوار خبر: تنها حرکت خودکار صفحه */
+  .ticker{background:var(--teal);color:#fff;overflow:hidden;white-space:nowrap}
+  .ticker-track{display:flex;width:max-content;animation:scroll 60s linear infinite}
+  .ticker:hover .ticker-track{animation-play-state:paused}
+  .ticker span{padding:6px 28px;font-size:.9rem}
+  .ticker span::after{content:"•";margin-inline-start:28px;opacity:.6}
+  @keyframes scroll{to{transform:translateX(50%)}}
+  @media (prefers-reduced-motion:reduce){.ticker-track{animation:none}.bump,.modal,.toast{animation:none}}
 
-  .wrap{flex:1;min-height:0;display:flex;position:relative}
-  .msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
-  .msg{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:6px 12px;max-width:min(560px,88%);position:relative;animation:in .18s}
-  .msg.mine{background:#e8f4f5;border-color:#bfe0e3;align-self:flex-start}
-  .msg.adm{border-color:var(--anar)}
-  .meta{display:flex;gap:8px;align-items:baseline;font-size:.85rem}
-  .meta b{cursor:default}
-  .meta b.clickable{cursor:pointer;text-decoration:underline dotted}
-  .meta small{color:var(--muted)}
-  .tag{background:var(--anar);color:#fff;border-radius:6px;font-size:.7rem;padding:0 6px}
-  .text{overflow-wrap:anywhere}
-  .x{position:absolute;top:2px;left:6px;border:0;background:none;color:var(--muted);font-size:1.1rem;line-height:1}
-  .x:hover{color:var(--anar)}
-  .empty{color:var(--muted);text-align:center;margin:auto}
-  @keyframes in{from{opacity:0;transform:translateY(6px)}}
-  @media (prefers-reduced-motion:reduce){.msg,.modal,.toast{animation:none}}
+  main{max-width:1100px;margin:auto;padding:24px 16px 60px}
+  .hero{padding:36px 0 12px}
+  .hero h1{font-size:clamp(1.8rem,5vw,3rem);font-weight:800;line-height:1.4}
+  .hero p{color:var(--muted);max-width:55ch}
+  h2{font-size:1.3rem;margin:32px 0 14px}
 
-  .users{position:absolute;inset-block:0;inset-inline-start:0;width:240px;max-width:80%;background:var(--white);border-inline-end:1px solid var(--line);padding:10px;overflow:auto;box-shadow:4px 0 14px rgba(0,0,0,.08);z-index:5}
-  .urow{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s}
+  .card:hover{transform:translateY(-4px);box-shadow:0 8px 20px rgba(0,0,0,.08)}
+  .card img{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--line)}
+  .card .body{padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .card h3{font-size:1.05rem}
+  .card p{color:var(--muted);font-size:.88rem;flex:1}
+  .price{color:var(--anar);font-weight:800}
+  .shop-card .body{padding:16px}
+  .shop-card small{color:var(--muted)}
 
-  .composer{display:flex;gap:8px;padding:10px 12px;background:var(--white);border-top:1px solid var(--line)}
-  .composer input{margin:0}
+  .news{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  .news article{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .news small{color:var(--muted);display:block;margin-bottom:4px}
+  .news p{color:var(--muted);font-size:.92rem;white-space:pre-line}
 
-  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto;z-index:50}
-  .modal{background:var(--white);border-radius:12px;width:100%;max-width:440px;padding:20px;animation:in .2s}
-  .modal h3{margin-bottom:12px}
-  .row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
-  .row small{display:block;color:var(--muted)}
-  label.chk{display:flex;gap:8px;align-items:center;margin-bottom:10px}
-  label.chk input{width:auto;margin:0}
-  .name-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}
-  .name-card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:28px;width:100%;max-width:380px}
-  .name-card h1{font-size:1.5rem;color:var(--teal);margin-bottom:4px}
-  .name-card p{color:var(--muted);margin-bottom:16px}
-  .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 18px;border-radius:8px;z-index:99;animation:in .2s}
+  .msg{color:var(--muted);padding:12px 0}
+  .back{margin-bottom:10px}
+
+  /* پنجره‌ها */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto;z-index:50}
+  .overlay.open{display:flex}
+  .modal{background:var(--white);border-radius:12px;width:100%;max-width:680px;padding:20px;animation:pop .22s}
+  @keyframes pop{from{transform:translateY(12px);opacity:0}}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+  input,textarea,select{width:100%;font-family:inherit;font-size:1rem;padding:9px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:10px;background:#fff}
+  .row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+  .row:last-child{border:0}
+  .row small{color:var(--muted);display:block}
+  .total{font-weight:800;margin:12px 0}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:8px;z-index:99;animation:pop .22s}
 </style>
 </head>
 <body>
 
-<!-- ورود با نام -->
-<div class="name-screen" id="nameScreen">
-  <div class="name-card">
-    <h1>چت‌روم فیروزه</h1>
-    <p>برای ورود یک نام انتخاب کنید.</p>
-    <input id="nameInput" placeholder="نام شما" maxlength="20" autocomplete="off">
-    <button class="btn" id="nameBtn" style="width:100%">ورود</button>
+<header>
+  <div class="bar">
+    <div class="logo">فروشگاه فیروزه</div>
+    <a class="btn ghost" href="chat.html" style="text-decoration:none">چت‌روم</a>
+    <button class="btn ghost" id="adminBtn">مدیریت</button>
+    <button class="btn" id="cartBtn">سبد خرید <span class="badge" id="cartCount">0</span></button>
+  </div>
+  <div class="ticker" id="ticker" hidden><div class="ticker-track" id="tickerTrack"></div></div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>فروشگاه‌ها و خبرهای ما</h1>
+    <p>یک فروشگاه را انتخاب کنید، محصولاتش را ببینید و سفارش بدهید.</p>
+  </section>
+
+  <section id="newsSection" hidden>
+    <h2>اخبار</h2>
+    <div class="news" id="news"></div>
+  </section>
+
+  <section id="shopsSection">
+    <h2>فروشگاه‌ها</h2>
+    <div class="grid" id="shops"><p class="msg">در حال بارگذاری...</p></div>
+  </section>
+
+  <section id="productsSection" hidden>
+    <button class="btn ghost back" id="backBtn">بازگشت به فروشگاه‌ها</button>
+    <h2 id="shopTitle" style="margin-top:8px"></h2>
+    <div class="grid" id="products"></div>
+  </section>
+</main>
+
+<!-- سبد خرید -->
+<div class="overlay" id="cartOverlay">
+  <div class="modal">
+    <div class="modal-head"><h2 style="margin:0">سبد خرید</h2><button class="btn ghost" data-close>بستن</button></div>
+    <div id="cartItems"></div>
+    <div class="total" id="cartTotal"></div>
+    <div id="checkout">
+      <input id="custName" placeholder="نام و نام خانوادگی">
+      <input id="custPhone" placeholder="شماره تماس" inputmode="tel">
+      <button class="btn" id="orderBtn">ثبت سفارش</button>
+    </div>
   </div>
 </div>
 
-<div id="app" hidden style="display:contents">
-  <div class="top">
-    <span class="logo">چت‌روم</span>
-    <a class="btn ghost" href="index.html">فروشگاه</a>
-    <button class="btn ghost" id="nameLabel" title="تغییر نام"></button>
-    <button class="btn ghost" id="onlineBtn">آنلاین (۰)</button>
-    <button class="btn ghost" id="adminBtn">مدیریت</button>
-  </div>
-  <div class="rooms" id="rooms"></div>
-  <div class="tools" id="adminTools" hidden>
-    <button class="btn sm" id="tNew">اتاق جدید</button>
-    <button class="btn sm ghost" id="tPin">سنجاق پیام</button>
-    <button class="btn sm ghost" id="tSlow">حالت آهسته</button>
-    <button class="btn sm ghost" id="tLock">قفل/بازکردن</button>
-    <button class="btn sm ghost" id="tClear">پاک‌سازی اتاق</button>
-    <button class="btn sm ghost" id="tBans">لیست بن‌ها</button>
-    <button class="btn sm danger" id="tDel">حذف اتاق</button>
-  </div>
-  <div class="info"><strong id="roomTitle"></strong><span id="roomFlags"></span></div>
-  <div class="pin" id="pin" hidden></div>
-  <div class="banbar" id="banBar" hidden></div>
-  <div class="wrap">
-    <div class="msgs" id="msgs"></div>
-    <aside class="users" id="usersBox" hidden><strong>آنلاین‌ها</strong><div id="users"></div></aside>
-  </div>
-  <div class="composer">
-    <input id="text" maxlength="400" placeholder="پیام بنویسید..." autocomplete="off">
-    <button class="btn" id="sendBtn">ارسال</button>
+<!-- پنل مدیریت -->
+<div class="overlay" id="adminOverlay">
+  <div class="modal">
+    <div class="modal-head"><h2 style="margin:0">پنل مدیریت</h2><button class="btn ghost" data-close>بستن</button></div>
+    <div class="tabs" id="adminTabs"></div>
+    <div id="adminBody"></div>
   </div>
 </div>
 
 <script>
-/* ===== همان دو مقدار index.html را اینجا هم بگذارید ===== */
-const SUPABASE_URL = "https://ucsnszitvgiapmhftszq.supabase.co";
-const SUPABASE_KEY = "sb_publishable_Zz7_w_9guZul-GUQHaR4WQ_MOxYZ9-M";
-const ADMIN_PASSWORD = "1111";
+/* ===== تنظیمات: این دو مقدار را از Supabase بردارید ===== */
+const SUPABASE_URL = "PASTE_YOUR_PROJECT_URL";
+const SUPABASE_KEY = "PASTE_YOUR_ANON_KEY";
+const ADMIN_PASSWORD = "1111";   // رمز پنل مدیریت (عمداً ساده، داخل همین فایل چک می‌شود)
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
+const money = n => Number(n).toLocaleString('fa-IR') + ' تومان';
 const toEn = s => String(s).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-const faNum = n => Number(n).toLocaleString('fa-IR');
+const dateFa = d => new Date(d).toLocaleDateString('fa-IR');
+
 function el(tag, props = {}, ...kids){
   const e = document.createElement(tag);
   Object.assign(e, props);
   kids.flat().forEach(k => e.append(k));
   return e;
 }
-function toast(t){ const x = el('div', {className:'toast', textContent:t}); document.body.append(x); setTimeout(() => x.remove(), 2400); }
-async function sha(s){
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
-  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+function toast(text){
+  const t = el('div', {className:'toast', textContent:text});
+  document.body.append(t);
+  setTimeout(() => t.remove(), 2200);
 }
-function openModal(title, ...nodes){
-  closeModal();
-  const m = el('div', {className:'overlay', id:'modalBox', onclick:e => { if (e.target === m) closeModal(); }},
-    el('div', {className:'modal'}, el('h3', {textContent:title}), nodes));
-  document.body.append(m);
-}
-function closeModal(){ const m = $('modalBox'); if (m) m.remove(); }
 
-/* ===== وضعیت ===== */
-const myId = localStorage.getItem('chatId') || (localStorage.setItem('chatId', crypto.randomUUID()), localStorage.getItem('chatId'));
-let name = localStorage.getItem('chatName') || '';
-let isAdmin = sessionStorage.getItem('isAdmin') === '1';
-let rooms = [], room = null, msgs = [], online = [], banned = null;
-let pch = null, lastSent = 0, banTimer = null;
+/* ===== داده‌ها ===== */
+let shops = [], products = [], newsList = [], currentShop = null;
 
-/* ===== ورود با نام ===== */
-function validName(n){
-  if (n.length < 2) { toast('نام باید حداقل ۲ حرف باشد'); return false; }
-  if (!isAdmin && /مدیر|admin/i.test(n)) { toast('این نام مجاز نیست'); return false; }
-  return true;
+async function loadAll(){
+  const [s, p, n] = await Promise.all([
+    db.from('shops').select('*').order('id', {ascending:false}),
+    db.from('products').select('*').order('id', {ascending:false}),
+    db.from('news').select('*').order('id', {ascending:false})
+  ]);
+  const err = s.error || p.error || n.error;
+  if (err){
+    $('shops').replaceChildren(el('p', {className:'msg', textContent:'خطا در اتصال به دیتابیس: ' + err.message}));
+    return;
+  }
+  shops = s.data; products = p.data; newsList = n.data;
+  renderAll();
 }
-$('nameBtn').onclick = () => {
-  const n = $('nameInput').value.trim();
-  if (!validName(n)) return;
-  name = n; localStorage.setItem('chatName', name); start();
+function renderAll(){ renderNews(); renderShops(); renderProducts(); }
+
+/* ===== اخبار ===== */
+function renderNews(){
+  $('newsSection').hidden = !newsList.length;
+  const box = $('news'); box.replaceChildren();
+  newsList.forEach(n => box.append(el('article', {},
+    el('small', {textContent:dateFa(n.created_at)}),
+    el('strong', {textContent:n.title}),
+    el('p', {textContent:n.body || ''})
+  )));
+  // نوار متحرک بالای صفحه
+  const track = $('tickerTrack'); track.replaceChildren();
+  $('ticker').hidden = !newsList.length;
+  for (let i = 0; i < 6; i++) newsList.slice(0, 8).forEach(n => track.append(el('span', {textContent:n.title})));
+}
+
+/* ===== فروشگاه‌ها و محصولات ===== */
+function renderShops(){
+  const box = $('shops'); box.replaceChildren();
+  if (!shops.length){ box.append(el('p', {className:'msg', textContent:'هنوز فروشگاهی ساخته نشده. از پنل مدیریت بسازید.'})); return; }
+  shops.forEach(s => box.append(el('article', {className:'card shop-card'},
+    el('div', {className:'body'},
+      el('h3', {textContent:s.name}),
+      el('small', {textContent:s.manager_name ? 'مدیر: ' + s.manager_name : ''}),
+      el('p', {textContent:s.description || ''}),
+      el('button', {className:'btn', textContent:'مشاهده محصولات', onclick:() => { currentShop = s.id; renderProducts(); window.scrollTo({top:0,behavior:'smooth'}); }})
+    )
+  )));
+}
+function renderProducts(){
+  const shop = shops.find(s => s.id === currentShop);
+  $('shopsSection').hidden = !!shop;
+  $('productsSection').hidden = !shop;
+  if (!shop) return;
+  $('shopTitle').textContent = shop.name;
+  const box = $('products'); box.replaceChildren();
+  const list = products.filter(p => p.shop_id === shop.id);
+  if (!list.length){ box.append(el('p', {className:'msg', textContent:'این فروشگاه هنوز محصولی ندارد.'})); return; }
+  list.forEach(p => box.append(el('article', {className:'card'},
+    p.image_url ? el('img', {src:p.image_url, alt:p.name, loading:'lazy'}) : '',
+    el('div', {className:'body'},
+      el('h3', {textContent:p.name}),
+      el('p', {textContent:p.description || ''}),
+      el('div', {className:'price', textContent:money(p.price)}),
+      el('button', {className:'btn', textContent:'افزودن به سبد', onclick:() => addToCart(p)})
+    )
+  )));
+}
+$('backBtn').onclick = () => { currentShop = null; renderProducts(); };
+
+/* ===== سبد خرید ===== */
+let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+function saveCart(){ localStorage.setItem('cart', JSON.stringify(cart)); renderCart(); }
+function addToCart(p){
+  const found = cart.find(i => i.id === p.id);
+  if (found) found.qty++; else cart.push({id:p.id, name:p.name, price:p.price, qty:1});
+  saveCart();
+  const c = $('cartCount'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
+  toast('«' + p.name + '» به سبد اضافه شد');
+}
+function renderCart(){
+  $('cartCount').textContent = cart.reduce((s,i) => s + i.qty, 0).toLocaleString('fa-IR');
+  const box = $('cartItems'); box.replaceChildren();
+  if (!cart.length) box.append(el('p', {className:'msg', textContent:'سبد خرید خالی است.'}));
+  cart.forEach(i => box.append(el('div', {className:'row'},
+    el('span', {textContent:i.name + ' × ' + i.qty.toLocaleString('fa-IR')}),
+    el('span', {textContent:money(i.price * i.qty)}),
+    el('button', {className:'btn ghost', textContent:'حذف', onclick:() => { cart = cart.filter(x => x.id !== i.id); saveCart(); }})
+  )));
+  const total = cart.reduce((s,i) => s + i.price * i.qty, 0);
+  $('cartTotal').textContent = cart.length ? 'جمع کل: ' + money(total) : '';
+  $('checkout').style.display = cart.length ? 'block' : 'none';
+}
+$('orderBtn').onclick = async () => {
+  const name = $('custName').value.trim(), phone = $('custPhone').value.trim();
+  if (!name || !phone) return toast('نام و شماره تماس را وارد کنید');
+  const total = cart.reduce((s,i) => s + i.price * i.qty, 0);
+  const { error } = await db.from('orders').insert({customer_name:name, phone, items:cart, total});
+  if (error) return toast('خطا: ' + error.message);
+  cart = []; saveCart(); closeAll(); toast('سفارش شما ثبت شد');
 };
-$('nameInput').onkeydown = e => { if (e.key === 'Enter') $('nameBtn').click(); };
-$('nameLabel').onclick = () => {
-  const n = (prompt('نام جدید:', name) || '').trim();
-  if (!n || !validName(n)) return;
-  name = n; localStorage.setItem('chatName', name);
-  $('nameLabel').textContent = name; trackPresence(); checkBan();
-};
 
-function start(){
-  $('nameScreen').hidden = true; $('app').hidden = false;
-  $('nameLabel').textContent = name;
-  subscribeGlobal(); loadRooms().then(checkBan);
-}
+/* ===== پنل مدیریت ===== */
+let adminTab = 'news';
+const TABS = {news:'اخبار', shops:'فروشگاه‌ها', products:'محصولات', orders:'سفارش‌ها'};
 
-/* ===== پیام زنده و تغییرات ===== */
-function subscribeGlobal(){
-  db.channel('chat-global')
-    .on('postgres_changes', {event:'INSERT', schema:'public', table:'chat_messages'}, p => { if (room && p.new.room_id === room.id) addMsg(p.new); })
-    .on('postgres_changes', {event:'DELETE', schema:'public', table:'chat_messages'}, p => removeMsg(p.old.id))
-    .on('postgres_changes', {event:'*', schema:'public', table:'chat_rooms'}, () => loadRooms())
-    .on('postgres_changes', {event:'*', schema:'public', table:'chat_bans'}, () => checkBan())
-    .subscribe();
-}
-
-/* ===== اتاق‌ها ===== */
-async function loadRooms(){
-  const { data, error } = await db.from('chat_rooms').select('*').order('id');
-  if (error){ toast('خطا: ' + error.message); return; }
-  rooms = data;
-  if (room){
-    const fresh = rooms.find(r => r.id === room.id);
-    if (fresh){ room = fresh; }
-    else { room = null; msgs = []; renderMsgs(); }
-  }
-  if (!room && rooms.length){
-    const first = rooms.find(r => !r.pass_hash) || rooms[0];
-    renderRooms(); await joinRoom(first); return;
-  }
-  renderRooms(); applyRoomState();
-}
-function renderRooms(){
-  const box = $('rooms'); box.replaceChildren();
-  rooms.forEach(r => box.append(el('button', {className:'chip' + (room && room.id === r.id ? ' active' : ''), onclick:() => joinRoom(r)},
-    r.name, r.special || r.pass_hash ? el('i', {textContent:'ویژه'}) : '')));
-}
-async function joinRoom(r){
-  if (r.pass_hash && !isAdmin && sessionStorage.getItem('ok' + r.id) !== '1'){
-    const pw = prompt('این اتاق ویژه است. رمز را وارد کنید:');
-    if (pw === null) return;
-    if (await sha(toEn(pw).trim()) !== r.pass_hash) return toast('رمز اشتباه است');
-    sessionStorage.setItem('ok' + r.id, '1');
-  }
-  room = r; msgs = []; online = [];
-  renderRooms(); applyRoomState(); renderMsgs(); renderUsers();
-  const { data } = await db.from('chat_messages').select('*').eq('room_id', r.id).order('id', {ascending:false}).limit(100);
-  if (!room || room.id !== r.id) return;
-  const loaded = (data || []).reverse(), have = new Set(loaded.map(m => m.id));
-  msgs = [...loaded, ...msgs.filter(m => !have.has(m.id))];
-  renderMsgs(); joinPresence();
-}
-
-/* ===== پیام‌ها ===== */
-function msgNode(m){
-  const mine = m.client_id === myId;
-  const nm = el('b', {textContent:m.username});
-  if (isAdmin && !mine && !m.is_admin){ nm.className = 'clickable'; nm.title = 'بن / کیک'; nm.onclick = () => banDialog(m.username, m.client_id); }
-  const node = el('div', {className:'msg' + (mine ? ' mine' : '') + (m.is_admin ? ' adm' : '')},
-    el('div', {className:'meta'}, nm, m.is_admin ? el('span', {className:'tag', textContent:'مدیر'}) : '',
-      el('small', {textContent:new Date(m.created_at).toLocaleTimeString('fa-IR', {hour:'2-digit', minute:'2-digit'})})),
-    el('div', {className:'text', textContent:m.body}));
-  node.dataset.id = m.id;
-  if (isAdmin || mine) node.append(el('button', {className:'x', textContent:'×', title:'حذف پیام', onclick:() => db.from('chat_messages').delete().eq('id', m.id)}));
-  return node;
-}
-function renderMsgs(){
-  const box = $('msgs'); box.replaceChildren();
-  if (!msgs.length) box.append(el('p', {className:'empty', id:'emptyMsg', textContent:room ? 'هنوز پیامی نیست. اولین نفر باشید.' : 'اتاقی وجود ندارد.'}));
-  msgs.forEach(m => box.append(msgNode(m)));
-  box.scrollTop = box.scrollHeight;
-}
-function addMsg(m){
-  if (msgs.some(x => x.id === m.id)) return;
-  msgs.push(m);
-  const box = $('msgs'), e = $('emptyMsg'); if (e) e.remove();
-  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
-  box.append(msgNode(m));
-  while (box.children.length > 300){ box.firstChild.remove(); msgs.shift(); }
-  if (near || m.client_id === myId) box.scrollTop = box.scrollHeight;
-}
-function removeMsg(id){
-  msgs = msgs.filter(m => m.id !== id);
-  const n = document.querySelector('[data-id="' + id + '"]'); if (n) n.remove();
-  if (!msgs.length) renderMsgs();
-}
-async function send(){
-  const text = $('text').value.trim();
-  if (!text || !room || (banned && !isAdmin)) return;
-  if (room.locked && !isAdmin) return toast('اتاق قفل است');
-  const wait = room.slow_seconds * 1000 - (Date.now() - lastSent);
-  if (!isAdmin && wait > 0) return toast('کمی صبر کنید: ' + faNum(Math.ceil(wait / 1000)) + ' ثانیه');
-  lastSent = Date.now(); $('text').value = '';
-  const { error } = await db.from('chat_messages').insert({room_id:room.id, username:name, client_id:myId, is_admin:isAdmin, body:text.slice(0, 400)});
-  if (error){ if (/banned/.test(error.message)) checkBan(); else toast('خطا: ' + error.message); }
-}
-$('sendBtn').onclick = send;
-$('text').onkeydown = e => { if (e.key === 'Enter') send(); };
-
-/* ===== آنلاین‌ها ===== */
-function joinPresence(){
-  if (pch) db.removeChannel(pch);
-  pch = db.channel('presence-' + room.id, {config:{presence:{key:myId}}});
-  pch.on('presence', {event:'sync'}, () => { online = Object.values(pch.presenceState()).map(a => a[0]); renderUsers(); })
-     .subscribe(s => { if (s === 'SUBSCRIBED') trackPresence(); });
-}
-function trackPresence(){ if (pch) pch.track({name, client_id:myId, admin:isAdmin}); }
-function renderUsers(){
-  $('onlineBtn').textContent = 'آنلاین (' + faNum(online.length) + ')';
-  const box = $('users'); box.replaceChildren();
-  online.forEach(u => box.append(el('div', {className:'urow'},
-    el('span', {textContent:u.name + (u.admin ? ' (مدیر)' : '')}),
-    isAdmin && !u.admin && u.client_id !== myId ? el('button', {className:'btn danger sm', textContent:'بن/کیک', onclick:() => banDialog(u.name, u.client_id)}) : '')));
-}
-$('onlineBtn').onclick = () => { const b = $('usersBox'); b.hidden = !b.hidden; };
-
-/* ===== بن و کیک ===== */
-async function checkBan(){
-  if (isAdmin){ banned = null; applyRoomState(); return; }
-  const now = new Date().toISOString();
-  const q = col => db.from('chat_bans').select('*').eq(col, col === 'client_id' ? myId : name.toLowerCase()).gt('until', now).order('until', {ascending:false}).limit(1);
-  const [a, b] = await Promise.all([q('client_id'), q('username_lc')]);
-  banned = (a.data && a.data[0]) || (b.data && b.data[0]) || null;
-  clearTimeout(banTimer);
-  if (banned){ const ms = new Date(banned.until) - Date.now(); if (ms < 2e9) banTimer = setTimeout(checkBan, ms + 500); }
-  applyRoomState();
-}
-function untilText(u){ const d = new Date(u); return d.getFullYear() > 3000 ? 'برای همیشه' : 'تا ' + d.toLocaleString('fa-IR'); }
-function banDialog(user, cid){
-  const dur = el('select', {}, [['1', 'کیک (۱ دقیقه)'], ['5', '۵ دقیقه'], ['60', '۱ ساعت'], ['1440', '۱ روز'], ['0', 'دائم']].map(([v, t]) => el('option', {value:v, textContent:t})));
-  const why = el('input', {placeholder:'دلیل (اختیاری)'});
-  openModal('مجازات «' + user + '»', dur, why, el('button', {className:'btn danger', textContent:'اعمال', onclick:async () => {
-    const mins = Number(dur.value);
-    const until = mins ? new Date(Date.now() + mins * 60000).toISOString() : '9999-12-31T00:00:00Z';
-    const { error } = await db.from('chat_bans').insert({username:user, username_lc:user.toLowerCase(), client_id:cid || null, reason:why.value.trim() || null, until});
-    if (error) return toast('خطا: ' + error.message);
-    closeModal(); toast('اعمال شد');
-  }}));
-}
-
-/* ===== نمایش وضعیت اتاق ===== */
-function applyRoomState(){
-  $('roomTitle').textContent = room ? room.name : 'اتاقی انتخاب نشده';
-  const flags = [];
-  if (room){ if (room.special || room.pass_hash) flags.push('ویژه'); if (room.locked) flags.push('قفل'); if (room.slow_seconds) flags.push('آهسته ' + faNum(room.slow_seconds) + ' ثانیه'); }
-  $('roomFlags').textContent = flags.join(' | ');
-  const pin = $('pin'); pin.hidden = !(room && room.pinned_text); pin.textContent = room && room.pinned_text ? 'سنجاق‌شده: ' + room.pinned_text : '';
-  $('adminTools').hidden = !isAdmin;
-  $('adminBtn').textContent = isAdmin ? 'خروج از مدیریت' : 'مدیریت';
-  const bb = $('banBar'); bb.hidden = !banned;
-  if (banned) bb.textContent = 'شما بن شده‌اید (' + untilText(banned.until) + ')' + (banned.reason ? ' — دلیل: ' + banned.reason : '');
-  let off = '';
-  if (!room) off = 'اتاقی انتخاب نشده';
-  else if (banned) off = 'شما بن هستید';
-  else if (room.locked && !isAdmin) off = 'اتاق قفل است';
-  $('text').disabled = $('sendBtn').disabled = !!off;
-  $('text').placeholder = off || (room.slow_seconds && !isAdmin ? 'حالت آهسته: هر ' + faNum(room.slow_seconds) + ' ثانیه یک پیام' : 'پیام بنویسید...');
-}
-
-/* ===== مدیریت ===== */
 $('adminBtn').onclick = () => {
-  if (isAdmin){ isAdmin = false; sessionStorage.removeItem('isAdmin'); }
-  else {
-    const p = prompt('رمز مدیریت:');
-    if (p === null) return;
-    if (toEn(p).trim() !== ADMIN_PASSWORD) return toast('رمز اشتباه است');
-    isAdmin = true; sessionStorage.setItem('isAdmin', '1');
-  }
-  trackPresence(); renderMsgs(); renderUsers(); checkBan();
-};
-$('tNew').onclick = () => {
-  const n = el('input', {placeholder:'نام اتاق'});
-  const sp = el('input', {type:'checkbox', checked:true});
-  const pw = el('input', {placeholder:'رمز ورود (اختیاری)'});
-  openModal('اتاق جدید', n, el('label', {className:'chk'}, sp, 'اتاق ویژه'), pw, el('button', {className:'btn', textContent:'ساخت', onclick:async () => {
-    if (!n.value.trim()) return toast('نام اتاق را بنویسید');
-    const { error } = await db.from('chat_rooms').insert({name:n.value.trim(), special:sp.checked, pass_hash:pw.value.trim() ? await sha(toEn(pw.value).trim()) : null});
-    if (error) return toast('خطا: ' + error.message);
-    closeModal(); toast('اتاق ساخته شد');
-  }}));
-};
-$('tPin').onclick = async () => {
-  if (!room) return;
-  const t = prompt('متن پیام سنجاق‌شده (خالی = برداشتن):', room.pinned_text || '');
-  if (t !== null) await db.from('chat_rooms').update({pinned_text:t.trim() || null}).eq('id', room.id);
-};
-$('tSlow').onclick = async () => {
-  if (!room) return;
-  const s = prompt('فاصله بین پیام‌ها به ثانیه (۰ = خاموش):', room.slow_seconds);
-  if (s !== null) await db.from('chat_rooms').update({slow_seconds:Math.max(0, parseInt(toEn(s)) || 0)}).eq('id', room.id);
-};
-$('tLock').onclick = async () => { if (room) await db.from('chat_rooms').update({locked:!room.locked}).eq('id', room.id); };
-$('tClear').onclick = async () => {
-  if (!room || !confirm('همه پیام‌های این اتاق پاک شود؟')) return;
-  msgs = []; renderMsgs();
-  await db.from('chat_messages').delete().eq('room_id', room.id);
-};
-$('tDel').onclick = async () => {
-  if (!room || !confirm('اتاق «' + room.name + '» با همه پیام‌هایش حذف شود؟')) return;
-  await db.from('chat_rooms').delete().eq('id', room.id);
-};
-$('tBans').onclick = async () => {
-  const { data, error } = await db.from('chat_bans').select('*').gt('until', new Date().toISOString()).order('id', {ascending:false});
-  const list = el('div');
-  if (error) list.append(el('p', {textContent:error.message}));
-  else if (!data.length) list.append(el('p', {textContent:'کسی بن نیست.'}));
-  else data.forEach(b => list.append(el('div', {className:'row'},
-    el('div', {}, el('strong', {textContent:b.username}), el('small', {textContent:untilText(b.until) + (b.reason ? ' — ' + b.reason : '')})),
-    el('button', {className:'btn sm', textContent:'رفع بن', onclick:async () => { await db.from('chat_bans').delete().eq('id', b.id); $('tBans').click(); }}))));
-  openModal('بن‌های فعال', list);
+  const pass = prompt('رمز مدیریت را وارد کنید:');
+  if (pass === null) return;
+  if (toEn(pass).trim() !== ADMIN_PASSWORD) return toast('رمز اشتباه است');
+  $('adminOverlay').classList.add('open');
+  renderAdmin();
 };
 
-/* ===== شروع ===== */
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
-if (name) start(); else $('nameInput').focus();
+async function removeRow(table, id, msg){
+  if (!confirm(msg || 'حذف شود؟')) return;
+  const { error } = await db.from(table).delete().eq('id', id);
+  if (error) return toast('خطا: ' + error.message);
+  await loadAll(); renderAdmin();
+}
+function field(placeholder, tag = 'input', extra = {}){
+  return el(tag, Object.assign({placeholder}, extra));
+}
+function listRow(title, sub, onDelete){
+  return el('div', {className:'row'},
+    el('div', {}, el('strong', {textContent:title}), el('small', {textContent:sub || ''})),
+    el('button', {className:'btn danger', textContent:'حذف', onclick:onDelete})
+  );
+}
+
+async function renderAdmin(){
+  const tabs = $('adminTabs'); tabs.replaceChildren();
+  Object.entries(TABS).forEach(([key, label]) => tabs.append(
+    el('button', {className:'btn ghost' + (key === adminTab ? ' active' : ''), textContent:label, onclick:() => { adminTab = key; renderAdmin(); }})
+  ));
+  const body = $('adminBody'); body.replaceChildren();
+
+  if (adminTab === 'news'){
+    const title = field('عنوان خبر'), text = field('متن خبر', 'textarea', {rows:3});
+    body.append(title, text, el('button', {className:'btn', textContent:'انتشار خبر', onclick:async () => {
+      if (!title.value.trim()) return toast('عنوان خبر را بنویسید');
+      const { error } = await db.from('news').insert({title:title.value.trim(), body:text.value.trim() || null});
+      if (error) return toast('خطا: ' + error.message);
+      toast('خبر منتشر شد'); await loadAll(); renderAdmin();
+    }}));
+    body.append(el('h3', {textContent:'اخبار منتشرشده', style:'margin-top:20px'}));
+    if (!newsList.length) body.append(el('p', {className:'msg', textContent:'هنوز خبری نیست.'}));
+    newsList.forEach(n => body.append(listRow(n.title, dateFa(n.created_at), () => removeRow('news', n.id))));
+  }
+
+  if (adminTab === 'shops'){
+    const name = field('نام فروشگاه'), mgr = field('نام مدیر فروشگاه'), desc = field('توضیح کوتاه', 'textarea', {rows:2});
+    body.append(name, mgr, desc, el('button', {className:'btn', textContent:'ساخت فروشگاه', onclick:async () => {
+      if (!name.value.trim()) return toast('نام فروشگاه را بنویسید');
+      const { error } = await db.from('shops').insert({name:name.value.trim(), manager_name:mgr.value.trim() || null, description:desc.value.trim() || null});
+      if (error) return toast('خطا: ' + error.message);
+      toast('فروشگاه ساخته شد'); await loadAll(); renderAdmin();
+    }}));
+    body.append(el('h3', {textContent:'فروشگاه‌ها', style:'margin-top:20px'}));
+    if (!shops.length) body.append(el('p', {className:'msg', textContent:'هنوز فروشگاهی نیست.'}));
+    shops.forEach(s => body.append(listRow(s.name, s.manager_name ? 'مدیر: ' + s.manager_name : '',
+      () => removeRow('shops', s.id, 'با حذف فروشگاه، همه محصولاتش هم حذف می‌شود. ادامه می‌دهید؟'))));
+  }
+
+  if (adminTab === 'products'){
+    if (!shops.length){ body.append(el('p', {className:'msg', textContent:'اول از تب «فروشگاه‌ها» یک فروشگاه بسازید.'})); return; }
+    const sel = el('select', {}, shops.map(s => el('option', {value:s.id, textContent:s.name})));
+    const name = field('نام محصول'), price = field('قیمت (تومان)', 'input', {inputMode:'numeric'});
+    const img = field('آدرس عکس (https://...) - اختیاری'), desc = field('توضیح کوتاه', 'textarea', {rows:2});
+    body.append(sel, name, price, img, desc, el('button', {className:'btn', textContent:'افزودن محصول', onclick:async () => {
+      const p = Number(toEn(price.value));
+      if (!name.value.trim() || !p) return toast('نام و قیمت را درست وارد کنید');
+      const { error } = await db.from('products').insert({
+        shop_id:Number(sel.value), name:name.value.trim(), price:p,
+        image_url:img.value.trim() || null, description:desc.value.trim() || null
+      });
+      if (error) return toast('خطا: ' + error.message);
+      toast('محصول اضافه شد'); await loadAll(); renderAdmin();
+    }}));
+    body.append(el('h3', {textContent:'محصولات', style:'margin-top:20px'}));
+    if (!products.length) body.append(el('p', {className:'msg', textContent:'هنوز محصولی نیست.'}));
+    products.forEach(p => {
+      const shop = shops.find(s => s.id === p.shop_id);
+      body.append(listRow(p.name, (shop ? shop.name : '') + ' — ' + money(p.price), () => removeRow('products', p.id)));
+    });
+  }
+
+  if (adminTab === 'orders'){
+    body.append(el('p', {className:'msg', textContent:'در حال بارگذاری...'}));
+    const { data, error } = await db.from('orders').select('*').order('id', {ascending:false}).limit(50);
+    if (adminTab !== 'orders') return;
+    body.replaceChildren();
+    if (error){ body.append(el('p', {className:'msg', textContent:error.message})); return; }
+    if (!data.length) body.append(el('p', {className:'msg', textContent:'هنوز سفارشی ثبت نشده.'}));
+    data.forEach(o => body.append(listRow(
+      o.customer_name + ' — ' + o.phone,
+      money(o.total) + ' | ' + o.items.map(i => i.name + '×' + i.qty).join('، '),
+      () => removeRow('orders', o.id)
+    )));
+  }
+}
+
+/* ===== پنجره‌ها ===== */
+$('cartBtn').onclick = () => $('cartOverlay').classList.add('open');
+function closeAll(){ document.querySelectorAll('.overlay').forEach(o => o.classList.remove('open')); }
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeAll);
+document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) closeAll(); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
+
+renderCart(); loadAll();
 </script>
 </body>
 </html>
